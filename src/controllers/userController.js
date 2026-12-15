@@ -24,3 +24,45 @@ export const getMyProfile = async (req, res) => {
         });
     }
 };
+
+export const updateRunningPreferences = async (req, res) => {
+    try {
+        const { preferredDistance, preferredTime, runningLevel } = req.body;
+
+        const user = await User.findById(req.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        if (preferredDistance !== undefined) {
+            user.runningPreferences.preferredDistance = preferredDistance;
+        }
+
+        if (preferredTime !== undefined) {
+            user.runningPreferences.preferredTime = preferredTime;
+        }
+
+        if (runningLevel !== undefined) {
+            user.runningPreferences.runningLevel = runningLevel;
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Running preferences updated successfully",
+            runningPreferences: user.runningPreferences
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update running preferences",
+            error: error.message
+        });
+    }
+};

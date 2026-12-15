@@ -6,6 +6,7 @@ import morgan from "morgan";
 import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 
 dotenv.config();
@@ -19,9 +20,14 @@ app.use(cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173"
 }));
 
+
+
 app.use(express.json());
 app.use(morgan("dev"));
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+
+
 // Home route
 app.get("/", (req, res) => {
     res.status(200).json({
