@@ -15,6 +15,7 @@ import mapRoutes from "./routes/mapRoutes.js";
 import distanceRoutes from "./routes/distanceRoutes.js";
 import routingRoutes from "./routes/routingRoutes.js";
 import runningTimeRoutes from "./routes/runningTimeRoutes.js";
+import routeSafetyRoutes from "./routes/routeSafetyRoutes.js";
 
 
 dotenv.config();
@@ -42,6 +43,7 @@ app.use("/api/maps", mapRoutes);
 app.use("/api/distance", distanceRoutes);
 app.use("/api/routing", routingRoutes);
 app.use("/api/running-time", runningTimeRoutes);
+app.use("/api/route-safety", routeSafetyRoutes);
 
 
 
