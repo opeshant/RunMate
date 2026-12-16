@@ -154,3 +154,45 @@ export const completeRun = async (req, res) => {
         });
     }
 };
+
+export const cancelRun = async (req, res) => {
+    try {
+        const { runId } = req.params;
+
+        const run = await Run.findOne({
+            _id: runId,
+            user: req.userId
+        });
+
+        if (!run) {
+            return res.status(404).json({
+                success: false,
+                message: "Running session not found"
+            });
+        }
+
+        if (run.status !== "planned") {
+            return res.status(400).json({
+                success: false,
+                message: "Only planned runs can be cancelled"
+            });
+        }
+
+        run.status = "cancelled";
+
+        await run.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Running session cancelled successfully",
+            run
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to cancel running session",
+            error: error.message
+        });
+    }
+};
