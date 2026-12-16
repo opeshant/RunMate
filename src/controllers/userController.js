@@ -66,3 +66,46 @@ export const updateRunningPreferences = async (req, res) => {
         });
     }
 };
+
+export const addEmergencyContact = async (req, res) => {
+    try {
+        const { name, phone, relationship } = req.body;
+
+        if (!name || !phone) {
+            return res.status(400).json({
+                success: false,
+                message: "Name and phone number are required"
+            });
+        }
+
+        const user = await User.findById(req.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        user.emergencyContacts.push({
+            name,
+            phone,
+            relationship
+        });
+
+        await user.save();
+
+        return res.status(201).json({
+            success: true,
+            message: "Emergency contact added successfully",
+            emergencyContacts: user.emergencyContacts
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to add emergency contact",
+            error: error.message
+        });
+    }
+};
