@@ -31,3 +31,23 @@ export const createRun = async (req, res) => {
     }
 };
 
+export const getMyRuns = async (req, res) => {
+    try {
+        const runs = await Run.find({
+            user: req.userId
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: runs.length,
+            runs
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch running sessions",
+            error: error.message
+        });
+    }
+};
