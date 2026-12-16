@@ -12,6 +12,8 @@ import weatherRoutes from "./routes/weatherRoutes.js";
 import airQualityRoutes from "./routes/airQualityRoutes.js";
 import environmentSafetyRoutes from "./routes/environmentSafetyRoutes.js";
 import mapRoutes from "./routes/mapRoutes.js";
+import distanceRoutes from "./routes/distanceRoutes.js";
+import routingRoutes from "./routes/routingRoutes.js";
 
 
 dotenv.config();
@@ -36,6 +38,8 @@ app.use("/api/weather", weatherRoutes);
 app.use("/api/air-quality", airQualityRoutes);
 app.use("/api/environment/safety", environmentSafetyRoutes);
 app.use("/api/maps", mapRoutes);
+app.use("/api/distance", distanceRoutes);
+app.use("/api/routing", routingRoutes);
 
 
 
