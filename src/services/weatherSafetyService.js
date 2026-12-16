@@ -5,15 +5,20 @@ const analyzeWeatherSafety = (weather) => {
         feelsLike,
         rain,
         windSpeed,
-        visibility
+        visibility,
+        weatherCode
     } = weather;
 
     const warnings = [];
 
+    let unsafe = false;
+
     // Temperature analysis
     if (feelsLike >= 35) {
         warnings.push("Extreme heat: Avoid outdoor running");
-    } else if (feelsLike >= 30) {
+        unsafe = true;
+    }
+    else if (feelsLike >= 30) {
         warnings.push("High temperature: Reduce running intensity");
     }
 
@@ -24,36 +29,43 @@ const analyzeWeatherSafety = (weather) => {
     // Rain analysis
     if (rain >= 2.5) {
         warnings.push("Heavy rain: Running is not recommended");
-    } else if (rain > 0) {
+        unsafe = true;
+    }
+    else if (rain > 0) {
         warnings.push("Rain detected: Be careful on slippery roads");
     }
 
     // Wind analysis
     if (windSpeed >= 40) {
         warnings.push("Strong winds: Avoid outdoor running");
-    } else if (windSpeed >= 25) {
+        unsafe = true;
+    }
+    else if (windSpeed >= 25) {
         warnings.push("High wind speed: Run with caution");
     }
 
     // Visibility analysis
     if (visibility !== null && visibility < 1000) {
         warnings.push("Very poor visibility: Avoid outdoor running");
-    } else if (visibility !== null && visibility < 3000) {
+        unsafe = true;
+    }
+    else if (visibility !== null && visibility < 3000) {
         warnings.push("Low visibility: Wear reflective clothing");
     }
 
+    // Thunderstorm analysis
+    if ([95, 96, 99].includes(weatherCode)) {
+        warnings.push("Thunderstorm detected: Avoid outdoor running");
+        unsafe = true;
+    }
+
     // Final safety classification
-    const unsafe = warnings.some(warning =>
-        warning.includes("Avoid")
-    );
-
-    const caution = warnings.length > 0;
-
     let status = "safe";
 
     if (unsafe) {
         status = "unsafe";
-    } else if (caution) {
+    }
+    else if (warnings.length > 0) {
         status = "caution";
     }
 
@@ -72,3 +84,5 @@ const analyzeWeatherSafety = (weather) => {
 };
 
 export default analyzeWeatherSafety;
+
+
