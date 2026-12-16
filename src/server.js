@@ -9,6 +9,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import runRoutes from "./routes/runRoutes.js";
 import weatherRoutes from "./routes/weatherRoutes.js";
+import airQualityRoutes from "./routes/airQualityRoutes.js";
 
 
 dotenv.config();
@@ -30,6 +31,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/runs", runRoutes);
 app.use("/api/weather", weatherRoutes);
+app.use("/api/air-quality", airQualityRoutes);
 
 
 // Home route
