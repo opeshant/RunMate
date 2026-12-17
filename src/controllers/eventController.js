@@ -3,7 +3,13 @@ import getNearbyEvents from "../services/eventService.js";
 
 export const getEvents = async (req, res) => {
     try {
-        const { city, state, country } = req.query;
+        const {
+            city,
+            state,
+            country,
+            latitude,
+            longitude
+        } = req.query;
 
         if (!city || !city.trim()) {
             return res.status(400).json({
@@ -12,10 +18,19 @@ export const getEvents = async (req, res) => {
             });
         }
 
+        // Convert coordinates from query strings to numbers
+        const userLatitude =
+            latitude !== undefined ? Number(latitude) : null;
+
+        const userLongitude =
+            longitude !== undefined ? Number(longitude) : null;
+
         const events = await getNearbyEvents(
             city.trim(),
             state?.trim(),
-            country?.trim() || "India"
+            country?.trim() || "India",
+            userLatitude,
+            userLongitude
         );
 
         return res.status(200).json({
