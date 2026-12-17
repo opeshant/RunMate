@@ -7,7 +7,8 @@ const getNearbyEvents = async (
     country = "India",
     userLatitude = null,
     userLongitude = null,
-    maxDistance = null
+    maxDistance = null,
+    eventTypes = []
 ) => {
     try {
         if (
@@ -51,6 +52,39 @@ const getNearbyEvents = async (
         ) {
             throw new Error(
                 "User coordinates are required for distance filtering"
+            );
+        }
+
+        // Validate event types
+        const allowedEventTypes = [
+            "running",
+            "marathon",
+            "yoga",
+            "fitness",
+            "cycling",
+            "sports",
+            "trekking",
+            "walking",
+            "athletics",
+            "workout",
+            "health"
+        ];
+
+        if (!Array.isArray(eventTypes)) {
+            throw new Error("Event types must be an array");
+        }
+
+        const selectedEventTypes = eventTypes.map((type) =>
+            String(type).trim().toLowerCase()
+        );
+
+        const invalidTypes = selectedEventTypes.filter(
+            (type) => !allowedEventTypes.includes(type)
+        );
+
+        if (invalidTypes.length > 0) {
+            throw new Error(
+                `Invalid event types: ${invalidTypes.join(", ")}`
             );
         }
 
@@ -106,7 +140,7 @@ const getNearbyEvents = async (
             "health"
         ];
 
-        // Filter relevant events
+        // First filter events relevant to RunMate
         const filteredEvents = events.filter((event) => {
             const eventText = [
                 event.eventname || "",
@@ -118,10 +152,23 @@ const getNearbyEvents = async (
             );
         });
 
+        // Apply selected event type filters
+        const typeFilteredEvents = selectedEventTypes.length > 0
+            ? filteredEvents.filter((event) => {
+                const categories = (event.categories || []).map(
+                    (category) => category.toLowerCase()
+                );
+
+                return selectedEventTypes.some((type) =>
+                    categories.includes(type)
+                );
+            })
+            : filteredEvents;
+
         // Remove duplicate events
         const uniqueEvents = [
             ...new Map(
-                filteredEvents.map((event) => [
+                typeFilteredEvents.map((event) => [
                     event.event_id,
                     event
                 ])
@@ -196,6 +243,7 @@ const getNearbyEvents = async (
             state,
             country,
             maxDistance,
+            eventTypes: selectedEventTypes,
             totalEvents: finalEvents.length,
             events: finalEvents
         };
