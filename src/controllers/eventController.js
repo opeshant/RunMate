@@ -9,7 +9,8 @@ export const getEvents = async (req, res) => {
             country,
             latitude,
             longitude,
-            maxDistance
+            maxDistance,
+            eventTypes
         } = req.query;
 
         if (!city || !city.trim()) {
@@ -28,13 +29,19 @@ export const getEvents = async (req, res) => {
         const maximumDistance =
             maxDistance !== undefined ? Number(maxDistance) : null;
 
+        // Accept comma-separated event types
+        const selectedEventTypes = eventTypes
+            ? eventTypes.split(",").map((type) => type.trim())
+            : [];
+
         const events = await getNearbyEvents(
             city.trim(),
             state?.trim(),
             country?.trim() || "India",
             userLatitude,
             userLongitude,
-            maximumDistance
+            maximumDistance,
+            selectedEventTypes
         );
 
         return res.status(200).json({
