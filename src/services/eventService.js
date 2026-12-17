@@ -8,7 +8,9 @@ const getNearbyEvents = async (
     userLatitude = null,
     userLongitude = null,
     maxDistance = null,
-    eventTypes = []
+    eventTypes = [],
+    startDate = null,
+    endDate = null
 ) => {
     try {
         if (
@@ -63,7 +65,14 @@ const getNearbyEvents = async (
             "fitness",
             "cycling",
             "sports",
+            "football",
+            "badminton",
+            "cricket",
+            "basketball",
+            "swimming",
+            "tennis",
             "trekking",
+            "hiking",
             "walking",
             "athletics",
             "workout",
@@ -86,6 +95,37 @@ const getNearbyEvents = async (
             throw new Error(
                 `Invalid event types: ${invalidTypes.join(", ")}`
             );
+        }
+
+        // Validate date range
+        const parsedStartDate = startDate
+            ? Date.parse(startDate)
+            : null;
+
+        const parsedEndDate = endDate
+            ? Date.parse(endDate)
+            : null;
+
+        if (
+            startDate !== null &&
+            !Number.isFinite(parsedStartDate)
+        ) {
+            throw new Error("Invalid start date");
+        }
+
+        if (
+            endDate !== null &&
+            !Number.isFinite(parsedEndDate)
+        ) {
+            throw new Error("Invalid end date");
+        }
+
+        if (
+            parsedStartDate !== null &&
+            parsedEndDate !== null &&
+            parsedStartDate > parsedEndDate
+        ) {
+            throw new Error("Start date cannot be after end date");
         }
 
         if (!process.env.AE_API_KEY) {
@@ -140,7 +180,7 @@ const getNearbyEvents = async (
             "health"
         ];
 
-        // First filter events relevant to RunMate
+        // Filter events relevant to RunMate
         const filteredEvents = events.filter((event) => {
             const eventText = [
                 event.eventname || "",
@@ -152,7 +192,7 @@ const getNearbyEvents = async (
             );
         });
 
-        // Apply selected event type filters
+        // Apply event type filtering
         const typeFilteredEvents = selectedEventTypes.length > 0
             ? filteredEvents.filter((event) => {
                 const categories = (event.categories || []).map(
@@ -175,8 +215,31 @@ const getNearbyEvents = async (
             ).values()
         ];
 
+        // Apply date filtering
+        const dateFilteredEvents = uniqueEvents.filter((event) => {
+            const eventStart = Number(event.start_ts) * 1000;
+            const eventEnd = Number(event.end_ts) * 1000;
+
+            if (
+                !Number.isFinite(eventStart) ||
+                !Number.isFinite(eventEnd)
+            ) {
+                return false;
+            }
+
+            const startsBeforeEnd =
+                parsedEndDate === null ||
+                eventStart <= parsedEndDate;
+
+            const endsAfterStart =
+                parsedStartDate === null ||
+                eventEnd >= parsedStartDate;
+
+            return startsBeforeEnd && endsAfterStart;
+        });
+
         // Calculate distance from runner to each event
-        const eventsWithDistance = uniqueEvents.map((event) => {
+        const eventsWithDistance = dateFilteredEvents.map((event) => {
             const venueLatitude = Number(event.venue?.latitude);
             const venueLongitude = Number(event.venue?.longitude);
 
@@ -244,6 +307,8 @@ const getNearbyEvents = async (
             country,
             maxDistance,
             eventTypes: selectedEventTypes,
+            startDate,
+            endDate,
             totalEvents: finalEvents.length,
             events: finalEvents
         };
