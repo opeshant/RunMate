@@ -1,8 +1,12 @@
+
+import mongoose from "mongoose";
 import User from "../models/User.js";
 
+// Get logged-in user's profile
 export const getMyProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.userId).select("-password");
+        const user = await User.findById(req.userId)
+            .select("-password");
 
         if (!user) {
             return res.status(404).json({
@@ -17,17 +21,67 @@ export const getMyProfile = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Get profile error:", error);
+
         return res.status(500).json({
             success: false,
-            message: "Failed to fetch user profile",
-            error: error.message
+            message: "Failed to fetch user profile"
         });
     }
 };
 
+// Update running preferences
 export const updateRunningPreferences = async (req, res) => {
     try {
-        const { preferredDistance, preferredTime, runningLevel } = req.body;
+        const {
+            preferredDistance,
+            preferredTime,
+            runningLevel
+        } = req.body;
+
+        // Validate preferred distance
+        if (preferredDistance !== undefined) {
+            if (
+                typeof preferredDistance !== "number" ||
+                !Number.isFinite(preferredDistance) ||
+                preferredDistance <= 0 ||
+                preferredDistance > 100
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Preferred distance must be between 0 and 100 km"
+                });
+            }
+        }
+
+        // Validate preferred time
+        if (preferredTime !== undefined) {
+            if (
+                typeof preferredTime !== "string" ||
+                !/^([01]\d|2[0-3]):[0-5]\d$/.test(preferredTime)
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Preferred time must be in HH:MM format"
+                });
+            }
+        }
+
+        // Validate running level
+        if (runningLevel !== undefined) {
+            const allowedLevels = [
+                "beginner",
+                "intermediate",
+                "advanced"
+            ];
+
+            if (!allowedLevels.includes(runningLevel)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid running level"
+                });
+            }
+        }
 
         const user = await User.findById(req.userId);
 
@@ -59,22 +113,59 @@ export const updateRunningPreferences = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Update preferences error:", error);
+
         return res.status(500).json({
             success: false,
-            message: "Failed to update running preferences",
-            error: error.message
+            message: "Failed to update running preferences"
         });
     }
 };
 
+// Add emergency contact
 export const addEmergencyContact = async (req, res) => {
     try {
-        const { name, phone, relationship } = req.body;
+        const {
+            name,
+            phone,
+            relationship
+        } = req.body;
 
-        if (!name || !phone) {
+        // Validate name
+        if (
+            typeof name !== "string" ||
+            !name.trim() ||
+            name.trim().length > 100
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "Name and phone number are required"
+                message: "A valid contact name is required"
+            });
+        }
+
+        // Validate phone number
+        if (
+            typeof phone !== "string" ||
+            !/^\+?[0-9\s\-()]{7,20}$/.test(phone.trim()) ||
+            phone.replace(/\D/g, "").length < 7
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid phone number is required"
+            });
+        }
+
+        // Validate relationship if provided
+        if (
+            relationship !== undefined &&
+            (
+                typeof relationship !== "string" ||
+                relationship.trim().length > 50
+            )
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid relationship"
             });
         }
 
@@ -88,9 +179,11 @@ export const addEmergencyContact = async (req, res) => {
         }
 
         user.emergencyContacts.push({
-            name,
-            phone,
-            relationship
+            name: name.trim(),
+            phone: phone.trim(),
+            relationship: relationship
+                ? relationship.trim()
+                : ""
         });
 
         await user.save();
@@ -102,17 +195,20 @@ export const addEmergencyContact = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Add emergency contact error:", error);
+
         return res.status(500).json({
             success: false,
-            message: "Failed to add emergency contact",
-            error: error.message
+            message: "Failed to add emergency contact"
         });
     }
 };
 
+// Get emergency contacts
 export const getEmergencyContacts = async (req, res) => {
     try {
-        const user = await User.findById(req.userId).select("emergencyContacts");
+        const user = await User.findById(req.userId)
+            .select("emergencyContacts");
 
         if (!user) {
             return res.status(404).json({
@@ -127,18 +223,27 @@ export const getEmergencyContacts = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Get emergency contacts error:", error);
+
         return res.status(500).json({
             success: false,
-            message: "Failed to fetch emergency contacts",
-            error: error.message
+            message: "Failed to fetch emergency contacts"
         });
     }
 };
 
-
+// Delete emergency contact
 export const deleteEmergencyContact = async (req, res) => {
     try {
         const { contactId } = req.params;
+
+        // Validate contact ID
+        if (!mongoose.isValidObjectId(contactId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid emergency contact ID"
+            });
+        }
 
         const user = await User.findById(req.userId);
 
@@ -173,10 +278,11 @@ export const deleteEmergencyContact = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("Delete emergency contact error:", error);
+
         return res.status(500).json({
             success: false,
-            message: "Failed to delete emergency contact",
-            error: error.message
+            message: "Failed to delete emergency contact"
         });
     }
 };

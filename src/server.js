@@ -4,7 +4,9 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import dotenv from "dotenv";
+
 import connectDB from "./config/db.js";
+
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import runRoutes from "./routes/runRoutes.js";
@@ -23,7 +25,6 @@ import eventDetailsRoutes from "./routes/eventDetailsRoutes.js";
 import hospitalRoutes from "./routes/hospitalRoutes.js";
 import sosRoutes from "./routes/sosRoutes.js";
 
-
 dotenv.config();
 
 const app = express();
@@ -35,10 +36,10 @@ app.use(cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173"
 }));
 
-
-
 app.use(express.json());
 app.use(morgan("dev"));
+
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/runs", runRoutes);
@@ -57,12 +58,9 @@ app.use("/api/event-details", eventDetailsRoutes);
 app.use("/api/hospitals", hospitalRoutes);
 app.use("/api/sos", sosRoutes);
 
-
-
-
 // Home route
 app.get("/", (req, res) => {
-    res.status(200).json({
+    return res.status(200).json({
         success: true,
         message: "RunMate backend is running!"
     });
@@ -70,11 +68,19 @@ app.get("/", (req, res) => {
 
 // Health check route
 app.get("/api/health", (req, res) => {
-    res.status(200).json({
+    return res.status(200).json({
         success: true,
         service: "RunMate API",
         status: "healthy",
         timestamp: new Date().toISOString()
+    });
+});
+
+// Handle unknown routes
+app.use((req, res) => {
+    return res.status(404).json({
+        success: false,
+        message: `Route not found: ${req.method} ${req.originalUrl}`
     });
 });
 
@@ -88,6 +94,7 @@ const startServer = async () => {
         app.listen(PORT, () => {
             console.log(`RunMate server running on port ${PORT}`);
         });
+
     } catch (error) {
         console.error("Failed to start server:", error.message);
         process.exit(1);

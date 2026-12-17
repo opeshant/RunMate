@@ -3,73 +3,100 @@ const scoreRoute = (
     route,
     environmentSafety,
     preferredDistance,
-    fastestDuration = route.estimatedDurationInMinutes
+    fastestDuration = route?.estimatedDurationInMinutes
 ) => {
-    if (
-        !route ||
-        !Number.isFinite(route.distanceInKm) ||
-        route.distanceInKm <= 0
-    ) {
-        throw new Error("Invalid route information");
-    }
+    try {
+        // Validate route information
+        if (
+            !route ||
+            !Number.isFinite(route.distanceInKm) ||
+            route.distanceInKm <= 0
+        ) {
+            throw new Error("Invalid route information");
+        }
 
-    if (
-        !environmentSafety ||
-        !["safe", "caution", "unsafe", "unknown"].includes(
-            environmentSafety.status
-        )
-    ) {
-        throw new Error("Invalid environmental safety information");
-    }
+        // Validate route duration
+        if (
+            !Number.isFinite(route.estimatedDurationInMinutes) ||
+            route.estimatedDurationInMinutes <= 0
+        ) {
+            throw new Error("Invalid route duration");
+        }
 
-    if (
-        !Number.isFinite(preferredDistance) ||
-        preferredDistance <= 0
-    ) {
-        throw new Error("Invalid preferred distance");
-    }
+        // Validate environmental safety
+        if (
+            !environmentSafety ||
+            !["safe", "caution", "unsafe", "unknown"].includes(
+                environmentSafety.status
+            )
+        ) {
+            throw new Error(
+                "Invalid environmental safety information"
+            );
+        }
 
-    let score = 100;
-    const reasons = [];
+        // Validate preferred distance
+        if (
+            !Number.isFinite(preferredDistance) ||
+            preferredDistance <= 0
+        ) {
+            throw new Error("Invalid preferred distance");
+        }
 
-    // Environmental safety penalty
-    if (environmentSafety.status === "unsafe") {
-        score -= 70;
-        reasons.push("Unsafe environmental conditions");
-    }
-    else if (environmentSafety.status === "caution") {
-        score -= 30;
-        reasons.push("Environmental conditions require caution");
-    }
-    else if (environmentSafety.status === "unknown") {
-        score -= 50;
-        reasons.push("Environmental data is unavailable");
-    }
+        // Validate fastest duration
+        if (
+            !Number.isFinite(fastestDuration) ||
+            fastestDuration <= 0
+        ) {
+            throw new Error("Invalid fastest route duration");
+        }
 
-    // Preferred distance penalty
-    const distanceDifference = Math.abs(
-        route.distanceInKm - preferredDistance
-    );
+        let score = 100;
 
-    const distancePenalty = Math.min(
-        30,
-        distanceDifference * 10
-    );
+        const reasons = [];
 
-    score -= distancePenalty;
+        // Environmental safety penalty
+        if (environmentSafety.status === "unsafe") {
+            score -= 70;
 
-    if (distanceDifference > 0.5) {
-        reasons.push(
-            "Route distance differs from your preferred distance"
+            reasons.push(
+                "Unsafe environmental conditions"
+            );
+        }
+        else if (environmentSafety.status === "caution") {
+            score -= 30;
+
+            reasons.push(
+                "Environmental conditions require caution"
+            );
+        }
+        else if (environmentSafety.status === "unknown") {
+            score -= 50;
+
+            reasons.push(
+                "Environmental data is unavailable"
+            );
+        }
+
+        // Preferred distance penalty
+        const distanceDifference = Math.abs(
+            route.distanceInKm - preferredDistance
         );
-    }
 
-    // Duration penalty
-    if (
-        Number.isFinite(route.estimatedDurationInMinutes) &&
-        Number.isFinite(fastestDuration) &&
-        fastestDuration > 0
-    ) {
+        const distancePenalty = Math.min(
+            30,
+            distanceDifference * 10
+        );
+
+        score -= distancePenalty;
+
+        if (distanceDifference > 0.5) {
+            reasons.push(
+                "Route distance differs from your preferred distance"
+            );
+        }
+
+        // Duration penalty
         const extraDuration =
             route.estimatedDurationInMinutes - fastestDuration;
 
@@ -85,29 +112,45 @@ const scoreRoute = (
                 "Route takes longer than the fastest available route"
             );
         }
+
+        // Keep score between 0 and 100
+        score = Math.max(
+            0,
+            Math.min(100, Math.round(score))
+        );
+
+        return {
+            routeDistance: route.distanceInKm,
+
+            estimatedDurationInMinutes:
+                route.estimatedDurationInMinutes,
+
+            preferredDistance,
+
+            score,
+
+            safetyStatus: environmentSafety.status,
+
+            isSafeToRecommend:
+                environmentSafety.status === "safe",
+
+            reasons,
+
+            rating:
+                score >= 80
+                    ? "excellent"
+                    : score >= 60
+                        ? "good"
+                        : score >= 40
+                            ? "moderate"
+                            : "poor"
+        };
+
+    } catch (error) {
+        throw new Error(
+            `Route scoring error: ${error.message}`
+        );
     }
-
-    score = Math.max(0, Math.round(score));
-
-    return {
-        routeDistance: route.distanceInKm,
-        estimatedDurationInMinutes:
-            route.estimatedDurationInMinutes ?? null,
-        preferredDistance,
-        score,
-        safetyStatus: environmentSafety.status,
-        isSafeToRecommend:
-            environmentSafety.status === "safe",
-        reasons,
-        rating:
-            score >= 80
-                ? "excellent"
-                : score >= 60
-                    ? "good"
-                    : score >= 40
-                        ? "moderate"
-                        : "poor"
-    };
 };
 
 export default scoreRoute;
