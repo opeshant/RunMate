@@ -10,7 +10,9 @@ export const getEvents = async (req, res) => {
             latitude,
             longitude,
             maxDistance,
-            eventTypes
+            eventTypes,
+            startDate,
+            endDate
         } = req.query;
 
         if (!city || !city.trim()) {
@@ -41,7 +43,9 @@ export const getEvents = async (req, res) => {
             userLatitude,
             userLongitude,
             maximumDistance,
-            selectedEventTypes
+            selectedEventTypes,
+            startDate || null,
+            endDate || null
         );
 
         return res.status(200).json({
