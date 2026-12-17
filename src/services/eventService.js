@@ -1,8 +1,12 @@
 
+import calculateDistance from "./distanceService.js";
+
 const getNearbyEvents = async (
     city,
     state,
-    country = "India"
+    country = "India",
+    userLatitude = null,
+    userLongitude = null
 ) => {
     try {
         if (
@@ -12,6 +16,21 @@ const getNearbyEvents = async (
             typeof country !== "string"
         ) {
             throw new Error("Valid city and country are required");
+        }
+
+        // Validate user coordinates if provided
+        if (
+            (userLatitude !== null || userLongitude !== null) &&
+            (
+                !Number.isFinite(userLatitude) ||
+                !Number.isFinite(userLongitude) ||
+                userLatitude < -90 ||
+                userLatitude > 90 ||
+                userLongitude < -180 ||
+                userLongitude > 180
+            )
+        ) {
+            throw new Error("Valid user coordinates are required");
         }
 
         if (!process.env.AE_API_KEY) {
@@ -88,12 +107,63 @@ const getNearbyEvents = async (
             ).values()
         ];
 
+        // Calculate distance from runner to each event venue
+        const eventsWithDistance = uniqueEvents.map((event) => {
+            const venueLatitude = Number(event.venue?.latitude);
+            const venueLongitude = Number(event.venue?.longitude);
+
+            let distance = null;
+
+            if (
+                userLatitude !== null &&
+                userLongitude !== null &&
+                event.venue?.latitude !== null &&
+                event.venue?.latitude !== undefined &&
+                event.venue?.longitude !== null &&
+                event.venue?.longitude !== undefined &&
+                Number.isFinite(venueLatitude) &&
+                Number.isFinite(venueLongitude) &&
+                venueLatitude >= -90 &&
+                venueLatitude <= 90 &&
+                venueLongitude >= -180 &&
+                venueLongitude <= 180
+            ) {
+                distance = calculateDistance(
+                    userLatitude,
+                    userLongitude,
+                    venueLatitude,
+                    venueLongitude
+                );
+            }
+
+            return {
+                ...event,
+                distanceFromUser: distance
+            };
+        });
+
+        // Sort events by straight-line distance when user coordinates exist
+        if (
+            userLatitude !== null &&
+            userLongitude !== null
+        ) {
+            eventsWithDistance.sort((a, b) => {
+                if (!a.distanceFromUser) return 1;
+                if (!b.distanceFromUser) return -1;
+
+                return (
+                    a.distanceFromUser.distanceInKm -
+                    b.distanceFromUser.distanceInKm
+                );
+            });
+        }
+
         return {
             city,
             state,
             country,
-            totalEvents: uniqueEvents.length,
-            events: uniqueEvents
+            totalEvents: eventsWithDistance.length,
+            events: eventsWithDistance
         };
 
     } catch (error) {
