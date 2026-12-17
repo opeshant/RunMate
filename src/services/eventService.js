@@ -6,7 +6,8 @@ const getNearbyEvents = async (
     state,
     country = "India",
     userLatitude = null,
-    userLongitude = null
+    userLongitude = null,
+    maxDistance = null
 ) => {
     try {
         if (
@@ -18,7 +19,7 @@ const getNearbyEvents = async (
             throw new Error("Valid city and country are required");
         }
 
-        // Validate user coordinates if provided
+        // Validate user coordinates
         if (
             (userLatitude !== null || userLongitude !== null) &&
             (
@@ -31,6 +32,26 @@ const getNearbyEvents = async (
             )
         ) {
             throw new Error("Valid user coordinates are required");
+        }
+
+        // Validate maximum distance
+        if (
+            maxDistance !== null &&
+            (
+                !Number.isFinite(maxDistance) ||
+                maxDistance <= 0
+            )
+        ) {
+            throw new Error("Maximum distance must be a positive number");
+        }
+
+        if (
+            maxDistance !== null &&
+            (userLatitude === null || userLongitude === null)
+        ) {
+            throw new Error(
+                "User coordinates are required for distance filtering"
+            );
         }
 
         if (!process.env.AE_API_KEY) {
@@ -97,7 +118,7 @@ const getNearbyEvents = async (
             );
         });
 
-        // Remove duplicate events using event_id
+        // Remove duplicate events
         const uniqueEvents = [
             ...new Map(
                 filteredEvents.map((event) => [
@@ -107,7 +128,7 @@ const getNearbyEvents = async (
             ).values()
         ];
 
-        // Calculate distance from runner to each event venue
+        // Calculate distance from runner to each event
         const eventsWithDistance = uniqueEvents.map((event) => {
             const venueLatitude = Number(event.venue?.latitude);
             const venueLongitude = Number(event.venue?.longitude);
@@ -142,12 +163,24 @@ const getNearbyEvents = async (
             };
         });
 
-        // Sort events by straight-line distance when user coordinates exist
+        // Apply maximum distance filter
+        let finalEvents = eventsWithDistance;
+
+        if (maxDistance !== null) {
+            finalEvents = finalEvents.filter((event) => {
+                return (
+                    event.distanceFromUser !== null &&
+                    event.distanceFromUser.distanceInKm <= maxDistance
+                );
+            });
+        }
+
+        // Sort events by distance
         if (
             userLatitude !== null &&
             userLongitude !== null
         ) {
-            eventsWithDistance.sort((a, b) => {
+            finalEvents.sort((a, b) => {
                 if (!a.distanceFromUser) return 1;
                 if (!b.distanceFromUser) return -1;
 
@@ -162,8 +195,9 @@ const getNearbyEvents = async (
             city,
             state,
             country,
-            totalEvents: eventsWithDistance.length,
-            events: eventsWithDistance
+            maxDistance,
+            totalEvents: finalEvents.length,
+            events: finalEvents
         };
 
     } catch (error) {
