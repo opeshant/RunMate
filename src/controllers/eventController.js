@@ -8,7 +8,8 @@ export const getEvents = async (req, res) => {
             state,
             country,
             latitude,
-            longitude
+            longitude,
+            maxDistance
         } = req.query;
 
         if (!city || !city.trim()) {
@@ -18,19 +19,22 @@ export const getEvents = async (req, res) => {
             });
         }
 
-        // Convert coordinates from query strings to numbers
         const userLatitude =
             latitude !== undefined ? Number(latitude) : null;
 
         const userLongitude =
             longitude !== undefined ? Number(longitude) : null;
 
+        const maximumDistance =
+            maxDistance !== undefined ? Number(maxDistance) : null;
+
         const events = await getNearbyEvents(
             city.trim(),
             state?.trim(),
             country?.trim() || "India",
             userLatitude,
-            userLongitude
+            userLongitude,
+            maximumDistance
         );
 
         return res.status(200).json({
