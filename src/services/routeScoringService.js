@@ -2,7 +2,8 @@
 const scoreRoute = (
     route,
     environmentSafety,
-    preferredDistance
+    preferredDistance,
+    fastestDuration = route.estimatedDurationInMinutes
 ) => {
     if (
         !route ||
@@ -31,7 +32,7 @@ const scoreRoute = (
     let score = 100;
     const reasons = [];
 
-    // Environmental convenience penalty
+    // Environmental safety penalty
     if (environmentSafety.status === "unsafe") {
         score -= 70;
         reasons.push("Unsafe environmental conditions");
@@ -45,7 +46,7 @@ const scoreRoute = (
         reasons.push("Environmental data is unavailable");
     }
 
-    // Distance preference penalty
+    // Preferred distance penalty
     const distanceDifference = Math.abs(
         route.distanceInKm - preferredDistance
     );
@@ -63,17 +64,40 @@ const scoreRoute = (
         );
     }
 
-    score = Math.max(0, Math.round(score));
+    // Duration penalty
+    if (
+        Number.isFinite(route.estimatedDurationInMinutes) &&
+        Number.isFinite(fastestDuration) &&
+        fastestDuration > 0
+    ) {
+        const extraDuration =
+            route.estimatedDurationInMinutes - fastestDuration;
 
-    // Safety is independent of the numerical score
-    const safetyStatus = environmentSafety.status;
+        const durationPenalty = Math.min(
+            10,
+            Math.max(0, extraDuration * 0.5)
+        );
+
+        score -= durationPenalty;
+
+        if (extraDuration > 2) {
+            reasons.push(
+                "Route takes longer than the fastest available route"
+            );
+        }
+    }
+
+    score = Math.max(0, Math.round(score));
 
     return {
         routeDistance: route.distanceInKm,
+        estimatedDurationInMinutes:
+            route.estimatedDurationInMinutes ?? null,
         preferredDistance,
         score,
-        safetyStatus,
-        isSafeToRecommend: safetyStatus === "safe",
+        safetyStatus: environmentSafety.status,
+        isSafeToRecommend:
+            environmentSafety.status === "safe",
         reasons,
         rating:
             score >= 80

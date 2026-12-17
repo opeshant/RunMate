@@ -11,21 +11,17 @@ const sosSchema = new mongoose.Schema(
 
         latitude: {
             type: Number,
-            required: true,
-            min: -90,
-            max: 90
+            required: true
         },
 
         longitude: {
             type: Number,
-            required: true,
-            min: -180,
-            max: 180
+            required: true
         },
 
         message: {
             type: String,
-            default: "Emergency! I need assistance."
+            default: "Emergency! I need help."
         },
 
         status: {

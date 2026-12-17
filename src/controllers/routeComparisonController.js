@@ -20,6 +20,29 @@ export const getRouteComparison = async (req, res) => {
             preferredDistance
         } = req.query;
 
+        // Check missing parameters
+        const requiredParameters = {
+            startLatitude,
+            startLongitude,
+            endLatitude,
+            endLongitude,
+            preferredDistance
+        };
+
+        for (const [key, value] of Object.entries(requiredParameters)) {
+            if (
+                value === undefined ||
+                typeof value !== "string" ||
+                value.trim() === ""
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: `${key} is required`
+                });
+            }
+        }
+
+        // Convert coordinates
         const coordinates = [
             startLatitude,
             startLongitude,
@@ -29,6 +52,7 @@ export const getRouteComparison = async (req, res) => {
 
         const preferred = Number(preferredDistance);
 
+        // Validate coordinates
         if (
             !coordinates.every(Number.isFinite) ||
             coordinates[0] < -90 || coordinates[0] > 90 ||
@@ -42,13 +66,18 @@ export const getRouteComparison = async (req, res) => {
             });
         }
 
-        if (!Number.isFinite(preferred) || preferred <= 0) {
+        // Validate preferred distance
+        if (
+            !Number.isFinite(preferred) ||
+            preferred <= 0
+        ) {
             return res.status(400).json({
                 success: false,
-                message: "A valid preferred distance is required"
+                message: "Preferred distance must be a positive number"
             });
         }
 
+        // Fetch routes, weather and air quality
         const [
             routeData,
             weatherData,
@@ -59,6 +88,24 @@ export const getRouteComparison = async (req, res) => {
             getAirQuality(coordinates[0], coordinates[1])
         ]);
 
+        // Validate external API responses
+        if (
+            !routeData ||
+            !Array.isArray(routeData.alternatives) ||
+            routeData.alternatives.length === 0
+        ) {
+            throw new Error("No valid alternative routes were returned");
+        }
+
+        if (!weatherData?.currentWeather) {
+            throw new Error("Weather data is unavailable");
+        }
+
+        if (!airQualityData?.currentAirQuality) {
+            throw new Error("Air quality data is unavailable");
+        }
+
+        // Analyze environmental safety
         const weatherSafety = analyzeWeatherSafety(
             weatherData.currentWeather
         );
@@ -72,6 +119,7 @@ export const getRouteComparison = async (req, res) => {
             airQualitySafety
         );
 
+        // Compare routes
         const comparison = compareRoutes(
             routeData.alternatives,
             environmentSafety,
@@ -85,10 +133,15 @@ export const getRouteComparison = async (req, res) => {
         });
 
     } catch (error) {
-        return res.status(500).json({
+        console.error(
+            "Route comparison error:",
+            error.message
+        );
+
+        return res.status(502).json({
             success: false,
-            message: error.message
+            message: "Unable to complete route comparison",
+            error: error.message
         });
     }
 };
-
