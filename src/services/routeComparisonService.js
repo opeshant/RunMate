@@ -27,13 +27,16 @@ const compareRoutes = (
         return b.scoring.score - a.scoring.score;
     });
 
+    const recommendedRoute = scoredRoutes.find(
+        route => route.scoring.isSafeToRecommend
+    );
+
     return {
         totalRoutes: scoredRoutes.length,
         routes: scoredRoutes,
-        recommendedRoute:
-            scoredRoutes.find(
-                route => environmentSafety.status !== "unsafe"
-            )?.routeId || null
+        recommendedRoute: recommendedRoute
+            ? recommendedRoute.routeId
+            : null
     };
 };
 

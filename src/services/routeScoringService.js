@@ -31,7 +31,7 @@ const scoreRoute = (
     let score = 100;
     const reasons = [];
 
-    // Environmental safety score
+    // Environmental convenience penalty
     if (environmentSafety.status === "unsafe") {
         score -= 70;
         reasons.push("Unsafe environmental conditions");
@@ -45,7 +45,7 @@ const scoreRoute = (
         reasons.push("Environmental data is unavailable");
     }
 
-    // Preferred distance comparison
+    // Distance preference penalty
     const distanceDifference = Math.abs(
         route.distanceInKm - preferredDistance
     );
@@ -65,10 +65,15 @@ const scoreRoute = (
 
     score = Math.max(0, Math.round(score));
 
+    // Safety is independent of the numerical score
+    const safetyStatus = environmentSafety.status;
+
     return {
         routeDistance: route.distanceInKm,
         preferredDistance,
         score,
+        safetyStatus,
+        isSafeToRecommend: safetyStatus === "safe",
         reasons,
         rating:
             score >= 80
@@ -82,4 +87,3 @@ const scoreRoute = (
 };
 
 export default scoreRoute;
-

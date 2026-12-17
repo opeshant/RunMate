@@ -17,6 +17,8 @@ import routingRoutes from "./routes/routingRoutes.js";
 import runningTimeRoutes from "./routes/runningTimeRoutes.js";
 import routeSafetyRoutes from "./routes/routeSafetyRoutes.js";
 import alternativeRouteRoutes from "./routes/alternativeRouteRoutes.js";
+import routeComparisonRoutes from "./routes/routeComparisonRoutes.js";
+import eventRoutes from "./routes/eventRoutes.js";
 
 
 dotenv.config();
@@ -46,6 +48,8 @@ app.use("/api/routing", routingRoutes);
 app.use("/api/running-time", runningTimeRoutes);
 app.use("/api/route-safety", routeSafetyRoutes);
 app.use("/api/routes", alternativeRouteRoutes);
+app.use("/api/routes", routeComparisonRoutes);
+app.use("/api/events", eventRoutes);
 
 
 
