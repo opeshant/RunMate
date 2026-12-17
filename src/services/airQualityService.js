@@ -1,6 +1,7 @@
 
 const getAirQuality = async (latitude, longitude) => {
     try {
+        // Validate coordinates
         if (
             !Number.isFinite(latitude) ||
             !Number.isFinite(longitude) ||
@@ -31,35 +32,49 @@ const getAirQuality = async (latitude, longitude) => {
             timezone: "auto"
         }).toString();
 
-        const response = await fetch(url);
+        // Fetch air quality with timeout
+        const response = await fetch(url, {
+            signal: AbortSignal.timeout(15000)
+        });
 
         if (!response.ok) {
-            throw new Error("Failed to fetch air quality data");
+            throw new Error(
+                `Air quality API returned status ${response.status}`
+            );
         }
 
         const data = await response.json();
+
+        // Validate API response
+        if (!data || !data.current) {
+            throw new Error("Invalid air quality API response");
+        }
+
+        const current = data.current;
 
         return {
             location: {
                 latitude,
                 longitude,
-                timezone: data.timezone
+                timezone: data.timezone || null
             },
 
             currentAirQuality: {
-                time: data.current.time,
-                usAqi: data.current.us_aqi,
-                pm25: data.current.pm2_5,
-                pm10: data.current.pm10,
-                ozone: data.current.ozone,
-                nitrogenDioxide: data.current.nitrogen_dioxide,
-                sulphurDioxide: data.current.sulphur_dioxide,
-                carbonMonoxide: data.current.carbon_monoxide
+                time: current.time ?? null,
+                usAqi: current.us_aqi ?? null,
+                pm25: current.pm2_5 ?? null,
+                pm10: current.pm10 ?? null,
+                ozone: current.ozone ?? null,
+                nitrogenDioxide: current.nitrogen_dioxide ?? null,
+                sulphurDioxide: current.sulphur_dioxide ?? null,
+                carbonMonoxide: current.carbon_monoxide ?? null
             }
         };
 
     } catch (error) {
-        throw new Error(`Air quality service error: ${error.message}`);
+        throw new Error(
+            `Air quality service error: ${error.message}`
+        );
     }
 };
 

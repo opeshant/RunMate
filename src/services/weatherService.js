@@ -1,6 +1,7 @@
 
 const getWeather = async (latitude, longitude) => {
     try {
+        // Validate coordinates
         if (
             !Number.isFinite(latitude) ||
             !Number.isFinite(longitude) ||
@@ -12,7 +13,9 @@ const getWeather = async (latitude, longitude) => {
             throw new Error("Invalid latitude or longitude");
         }
 
-        const url = new URL("https://api.open-meteo.com/v1/forecast");
+        const url = new URL(
+            "https://api.open-meteo.com/v1/forecast"
+        );
 
         url.search = new URLSearchParams({
             latitude: latitude,
@@ -35,16 +38,34 @@ const getWeather = async (latitude, longitude) => {
             forecast_days: "1"
         }).toString();
 
-        const response = await fetch(url);
+        // Fetch weather with timeout
+        const response = await fetch(url, {
+            signal: AbortSignal.timeout(15000)
+        });
 
         if (!response.ok) {
-            throw new Error("Failed to fetch weather data");
+            throw new Error(
+                `Weather API returned status ${response.status}`
+            );
         }
 
         const data = await response.json();
 
+        // Validate API response
+        if (
+            !data ||
+            !data.current ||
+            !data.hourly ||
+            !Array.isArray(data.hourly.time) ||
+            !Array.isArray(data.hourly.visibility)
+        ) {
+            throw new Error("Invalid weather API response");
+        }
+
+        const current = data.current;
+
         const currentTimeIndex = data.hourly.time.indexOf(
-            data.current.time
+            current.time
         );
 
         const visibility =
@@ -56,30 +77,31 @@ const getWeather = async (latitude, longitude) => {
             location: {
                 latitude,
                 longitude,
-                timezone: data.timezone
+                timezone: data.timezone || null
             },
 
             currentWeather: {
-                time: data.current.time,
-                temperature: data.current.temperature_2m,
-                humidity: data.current.relative_humidity_2m,
-                feelsLike: data.current.apparent_temperature,
-                precipitation: data.current.precipitation,
-                rain: data.current.rain,
-                showers: data.current.showers,
-                snowfall: data.current.snowfall,
-                weatherCode: data.current.weather_code,
-                cloudCover: data.current.cloud_cover,
-                windSpeed: data.current.wind_speed_10m,
-                windGusts: data.current.wind_gusts_10m,
+                time: current.time,
+                temperature: current.temperature_2m ?? null,
+                humidity: current.relative_humidity_2m ?? null,
+                feelsLike: current.apparent_temperature ?? null,
+                precipitation: current.precipitation ?? null,
+                rain: current.rain ?? null,
+                showers: current.showers ?? null,
+                snowfall: current.snowfall ?? null,
+                weatherCode: current.weather_code ?? null,
+                cloudCover: current.cloud_cover ?? null,
+                windSpeed: current.wind_speed_10m ?? null,
+                windGusts: current.wind_gusts_10m ?? null,
                 visibility
             }
         };
 
     } catch (error) {
-        throw new Error(`Weather service error: ${error.message}`);
+        throw new Error(
+            `Weather service error: ${error.message}`
+        );
     }
 };
 
 export default getWeather;
-

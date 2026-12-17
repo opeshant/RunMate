@@ -6,6 +6,7 @@ const getRunningRoute = async (
     endLongitude
 ) => {
     try {
+        // Validate coordinates
         const coordinates = [
             startLatitude,
             startLongitude,
@@ -27,6 +28,7 @@ const getRunningRoute = async (
             throw new Error("Invalid coordinates");
         }
 
+        // Valhalla request
         const requestBody = {
             locations: [
                 {
@@ -60,32 +62,57 @@ const getRunningRoute = async (
 
         if (!response.ok) {
             throw new Error(
-                `Routing API failed with status ${response.status}`
+                `Routing API returned status ${response.status}`
             );
         }
 
         const data = await response.json();
 
-        if (!data.trip || !data.trip.legs?.length) {
-            throw new Error("No pedestrian route found");
+        // Validate route response
+        if (
+            !data ||
+            !data.trip ||
+            !Array.isArray(data.trip.legs) ||
+            data.trip.legs.length === 0 ||
+            !data.trip.summary
+        ) {
+            throw new Error("Invalid routing API response");
         }
 
         const summary = data.trip.summary;
         const leg = data.trip.legs[0];
 
+        if (
+            !Number.isFinite(summary.length) ||
+            !Number.isFinite(summary.time) ||
+            !leg.shape
+        ) {
+            throw new Error("Incomplete route information");
+        }
+
+        // Return route information
         return {
             distanceInKm: Number(summary.length.toFixed(2)),
-            estimatedDurationInMinutes: Math.round(summary.time / 60),
+
+            estimatedDurationInMinutes: Math.round(
+                summary.time / 60
+            ),
+
             routeGeometry: leg.shape,
-            directions: leg.maneuvers?.map(maneuver => ({
-                instruction: maneuver.instruction,
-                distanceInMeters: maneuver.length * 1000,
-                durationInSeconds: maneuver.time
-            })) || []
+
+            directions: Array.isArray(leg.maneuvers)
+                ? leg.maneuvers.map(maneuver => ({
+                    instruction: maneuver.instruction,
+                    distanceInMeters: maneuver.length * 1000,
+                    durationInSeconds: maneuver.time
+                }))
+                : []
         };
 
     } catch (error) {
-        throw new Error(`Routing service error: ${error.message}`);
+        throw new Error(
+            `Routing service error: ${error.message}`
+        );
     }
 };
 
