@@ -19,6 +19,9 @@ import routeSafetyRoutes from "./routes/routeSafetyRoutes.js";
 import alternativeRouteRoutes from "./routes/alternativeRouteRoutes.js";
 import routeComparisonRoutes from "./routes/routeComparisonRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
+import eventDetailsRoutes from "./routes/eventDetailsRoutes.js";
+import hospitalRoutes from "./routes/hospitalRoutes.js";
+import sosRoutes from "./routes/sosRoutes.js";
 
 
 dotenv.config();
@@ -50,6 +53,10 @@ app.use("/api/route-safety", routeSafetyRoutes);
 app.use("/api/routes", alternativeRouteRoutes);
 app.use("/api/routes", routeComparisonRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api/event-details", eventDetailsRoutes);
+app.use("/api/hospitals", hospitalRoutes);
+app.use("/api/sos", sosRoutes);
+
 
 
 
